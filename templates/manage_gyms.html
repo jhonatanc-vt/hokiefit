@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Manage gyms{% endblock %}
+{% block head %}
+<style>
+    .hours td, .hours th { padding: 3px 6px; }
+    .hours input[type=time] { padding: 3px; }
+</style>
+{% endblock %}
+{% macro gym_form(gym, h) %}
+<form method="post" action="{{ url_for('manage_save_gym') }}" class="insert">
+    {% if gym %}<input type="hidden" name="location_id" value="{{ gym.location_id }}">{% endif %}
+    <label>Name <input name="name" required value="{{ gym.name if gym else '' }}"></label>
+    <label>Address <input name="address" required value="{{ gym.address if gym else '' }}" style="min-width:260px;"></label>
+    <label>Capacity <input type="number" name="capacity" min="1" required value="{{ gym.capacity if gym else 50 }}" style="min-width:80px;"></label>
+    <table class="hours" style="width:auto;margin-bottom:10px;">
+        <tr><th>Day</th><th>Opens</th><th>Closes</th><th>Closed all day</th></tr>
+        {% for d in days %}
+        {% set row = h.get(d) if h else None %}
+        <tr>
+            <td>{{ day_names[d] }}</td>
+            <td><input type="time" name="open_{{ d }}" value="{{ row.open_time.strftime('%H:%M') if row and row.open_time else ('' if gym else '06:00') }}"></td>
+            <td><input type="time" name="close_{{ d }}" value="{{ row.close_time.strftime('%H:%M') if row and row.close_time else ('' if gym else '22:00') }}"></td>
+            <td style="text-align:center;"><input type="checkbox" name="closed_{{ d }}" {{ 'checked' if row and row.is_closed }}></td>
+        </tr>
+        {% endfor %}
+    </table>
+    <button type="submit">{{ 'Save changes' if gym else 'Add gym' }}</button>
+</form>
+{% endmacro %}
+
+{% block content %}
+<h2>Gyms</h2>
+
+<details class="box">
+    <summary><b>Add a new gym</b></summary>
+    <div style="margin-top:10px;">{{ gym_form(None, None) }}</div>
+</details>
+
+<div class="box">
+    <table>
+        <tr><th>Gym</th><th>Address</th><th class="num">Capacity</th><th class="num">Inside now</th><th>Today</th><th></th></tr>
+        {% for gym in gyms %}
+        <tr>
+            <td><b>{{ gym.name }}</b></td>
+            <td>{{ gym.address }}</td>
+            <td class="num">{{ gym.capacity }}</td>
+            <td class="num">{{ gym.no_checked_in }} ({{ gym.percent_full }}%)</td>
+            <td>{% if gym.closed_today %}Closed{% else %}{{ gym.today_open_time.strftime('%I:%M %p').lstrip('0') }} - {{ gym.today_close_time.strftime('%I:%M %p').lstrip('0') }}{% endif %}</td>
+            <td style="white-space:nowrap;">
+                <button type="button" class="small secondary" onclick="document.getElementById('gym-{{ gym.location_id }}').hidden ^= true;">Edit / hours</button>
+                <form class="inline" method="post" action="{{ url_for('manage_delete_gym', location_id=gym.location_id) }}"
+                      onsubmit="return confirm('Delete {{ gym.name|e }}?');">
+                    <button type="submit" class="delete small">Delete</button>
+                </form>
+            </td>
+        </tr>
+        <tr id="gym-{{ gym.location_id }}" {{ '' if edit == gym.location_id|string else 'hidden' }}>
+            <td colspan="6" style="background:#fafafa;">{{ gym_form(gym, hours.get(gym.location_id|string, {})) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

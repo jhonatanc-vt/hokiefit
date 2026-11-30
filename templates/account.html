@@ -1,27 +1,34 @@
 {% extends "base.html" %}
-
 {% block title %}My account{% endblock %}
-
 {% block content %}
+<h2>My account</h2>
+<div class="grid2">
 <div class="box">
-    <h3 style="margin-top: 0;">My account</h3>
-    <table style="width: auto;">
-        <tr><th>Name</th><td>{{ me.first_name }} {{ me.last_name }}</td></tr>
-        <tr><th>Email</th><td>{{ me.email }}</td></tr>
-        <tr><th>Phone</th><td>{{ me.phone_number or '' }}</td></tr>
-        <tr><th>Role</th><td>{{ me.role }}</td></tr>
-        <tr><th>Member since</th><td>{{ me.date_joined }}</td></tr>
-        <tr><th>Last login</th><td>{{ me.last_login_at.strftime('%Y-%m-%d %H:%M') if me.last_login_at else '' }}</td></tr>
+    <h3>My details</h3>
+    <form class="insert" method="post" action="{{ url_for('account') }}">
+        <input type="hidden" name="action" value="profile">
+        <label>First name <input name="first_name" value="{{ acct.first_name }}" required></label>
+        <label>Last name <input name="last_name" value="{{ acct.last_name }}" required></label>
+        <label>Phone <input name="phone_number" value="{{ acct.phone_number or '' }}"></label>
+        <div><button type="submit">Save details</button></div>
+    </form>
+    <table style="width:auto;">
+        <tr><th>Email (username)</th><td>{{ acct.email }}</td></tr>
+        <tr><th>Account type</th><td>{{ role_names[acct.role] }}</td></tr>
+        <tr><th>Member since</th><td>{{ acct.date_joined.strftime('%b %d, %Y') }}</td></tr>
+        <tr><th>Last login</th><td>{{ acct.last_login_at.strftime('%b %d, %Y %I:%M %p') if acct.last_login_at else '' }}</td></tr>
     </table>
 </div>
 
 <div class="box">
-    <h3 style="margin-top: 0;">Change my password</h3>
+    <h3>Change my password</h3>
     <form class="insert" method="post" action="{{ url_for('account') }}">
         <label>Current password <input type="password" name="current_password" autocomplete="current-password" required></label>
         <label>New password <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
         <label>Confirm new password <input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label>
         <div><button type="submit">Change password</button></div>
     </form>
+    <p class="muted">Passwords are stored encrypted (hashed), never as plain text.</p>
+</div>
 </div>
 {% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<h2>Hi {{ me.first_name }}!</h2>
+
+{% if overview %}
+<div class="cards">
+    <div class="card"><div class="label">Users</div><div class="big">{{ overview.users }}</div></div>
+    <div class="card"><div class="label">Active memberships</div><div class="big">{{ overview.active_plans }}</div></div>
+    <div class="card"><div class="label">In the gyms now</div><div class="big">{{ overview.inside_now }}</div></div>
+    <div class="card"><div class="label">Revenue this month</div><div class="big">${{ '%.2f'|format(overview.revenue_month) }}</div></div>
+</div>
+{% endif %}
+
+<div class="grid2">
+    <div class="box">
+        <h3>Right now</h3>
+        {% if visit %}
+            <p>You are checked in at <b>{{ visit.location_name }}</b> since {{ visit.check_in.strftime('%I:%M %p').lstrip('0') }}
+               ({{ (visit.so_far.total_seconds() // 60)|int }} min).</p>
+            <form method="post" action="{{ url_for('check_out') }}"><button type="submit">Check out</button></form>
+        {% else %}
+            <p>You are not checked in.</p>
+            <a class="button" href="{{ url_for('show_locations') }}">Find a gym and check in</a>
+        {% endif %}
+    </div>
+
+    <div class="box">
+        <h3>My membership</h3>
+        {% if plan %}
+            <p><b>{{ plans[plan.subscription_type].label if plan.subscription_type in plans else plan.subscription_type|capitalize }}</b>
+               &mdash; good until {{ plan.end_date.strftime('%b %d, %Y') }}
+               ({{ plan.days_left }} day{{ '' if plan.days_left == 1 else 's' }} left)</p>
+        {% elif me.role == 'gym_user' %}
+            <p class="warn">You don't have an active membership, so you can't check in yet.</p>
+        {% else %}
+            <p class="muted">As {{ role_names[me.role]|lower }} you can check in without a membership.</p>
+        {% endif %}
+        <a class="button secondary" href="{{ url_for('membership') }}">Manage membership</a>
+    </div>
+
+    <div class="box">
+        <h3>My workouts</h3>
+        <div class="cards" style="margin: 0;">
+            <div><div class="label muted">Total visits</div><div class="big" style="font-size:22px;color:#861f41;font-weight:bold">{{ stats.visits }}</div></div>
+            <div><div class="label muted">This month</div><div class="big" style="font-size:22px;color:#861f41;font-weight:bold">{{ stats.visits_month }}</div></div>
+            <div><div class="label muted">Hours total</div><div class="big" style="font-size:22px;color:#861f41;font-weight:bold">{{ stats.hours }}</div></div>
+            <div><div class="label muted">Avg visit</div><div class="big" style="font-size:22px;color:#861f41;font-weight:bold">{{ stats.avg_minutes|int if stats.avg_minutes else 0 }} min</div></div>
+        </div>
+        <p><a href="{{ url_for('my_visits') }}">See all my visits</a> &middot; <a href="{{ url_for('reports') }}">My reports</a></p>
+    </div>
+
+    <div class="box">
+        <h3>My upcoming classes</h3>
+        {% for a in upcoming %}
+            <p>{{ a.start_time.strftime('%a %b %d, %I:%M %p') }} &mdash; <b>{{ a.name }}</b> <span class="muted">at {{ a.location_name }}</span></p>
+        {% else %}
+            <p class="muted">You aren't signed up for any classes.</p>
+        {% endfor %}
+        <a class="button secondary" href="{{ url_for('show_activities') }}">Browse classes</a>
+    </div>
+
+    {% if teaching is defined %}
+    <div class="box">
+        <h3>Classes I'm teaching next</h3>
+        {% for a in teaching %}
+            <p>{{ a.start_time.strftime('%a %b %d, %I:%M %p') }} &mdash; <b>{{ a.name }}</b>
+               <span class="muted">{{ a.location_name }} &middot; {{ a.signed_up }}/{{ a.capacity }} signed up</span></p>
+        {% else %}
+            <p class="muted">No upcoming classes.</p>
+        {% endfor %}
+        <a class="button secondary" href="{{ url_for('teach') }}">Go to Teach</a>
+    </div>
+    {% endif %}
+
+    <div class="box">
+        <h3>Busiest gyms right now</h3>
+        <table>
+            <tr><th>Gym</th><th class="num">People inside</th><th class="num">Capacity</th></tr>
+            {% for gym in gyms_busy %}
+            <tr><td>{{ gym.name }}</td><td class="num">{{ gym.inside }}</td><td class="num">{{ gym.capacity }}</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+{% endblock %}

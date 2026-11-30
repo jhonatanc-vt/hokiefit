@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Groups{% endblock %}
+{% block content %}
+<h2>Groups</h2>
+<p class="muted">Groups are run by an instructor and hold regular classes. Join one to stay in the loop, then sign up for its <a href="{{ url_for('show_activities') }}">classes</a>.</p>
+<input type="search" id="group-search" placeholder="Search groups or instructors" style="padding:8px;width:100%;max-width:400px;margin-bottom:14px;box-sizing:border-box;">
+<div class="grid2" id="groups">
+    {% for gr in groups %}
+    <div class="box group" data-search="{{ (gr.name ~ ' ' ~ gr.instructor_name ~ ' ' ~ (gr.description or ''))|lower }}">
+        <h3>{{ gr.name }} {% if gr.is_member %}<span class="badge" style="background:#d9f2e3;color:#1f6b42;">Joined</span>{% endif %}</h3>
+        <p>{{ gr.description or 'No description.' }}</p>
+        <p class="muted">Instructor: {{ gr.instructor_name }} &middot; {{ gr.members }} member{{ '' if gr.members == 1 else 's' }} &middot; {{ gr.upcoming_classes }} upcoming class{{ '' if gr.upcoming_classes == 1 else 'es' }}</p>
+        {% if gr.is_member %}
+        <form method="post" action="{{ url_for('leave_group', group_id=gr.group_id) }}"><button type="submit" class="secondary">Leave group</button></form>
+        {% else %}
+        <form method="post" action="{{ url_for('join_group', group_id=gr.group_id) }}"><button type="submit">Join group</button></form>
+        {% endif %}
+    </div>
+    {% else %}
+    <p>No groups yet.</p>
+    {% endfor %}
+</div>
+<script>
+document.getElementById("group-search").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#groups .group").forEach((el) => { el.hidden = !el.dataset.search.includes(q); });
+});
+</script>
+{% endblock %}

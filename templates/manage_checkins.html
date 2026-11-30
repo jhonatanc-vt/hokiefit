@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Who's in{% endblock %}
+{% block content %}
+<h2>Who's in the gyms right now</h2>
+<div class="box">
+    <p>{{ visits|length }} {{ 'person is' if visits|length == 1 else 'people are' }} checked in.
+       If someone forgot to check out, check them out here.</p>
+    {% if visits %}
+    <form method="post" action="{{ url_for('manage_checkout') }}" onsubmit="return confirm('Check out everyone (for example at closing time)?');" style="margin-bottom:10px;">
+        <button type="submit" class="secondary">Check everyone out</button>
+    </form>
+    {% endif %}
+    <table>
+        <tr><th>Gym</th><th>Name</th><th>Email</th><th>Checked in</th><th class="num">Minutes</th><th></th></tr>
+        {% for v in visits %}
+        <tr>
+            <td>{{ v.location_name }}</td><td>{{ v.name }}</td><td>{{ v.email }}</td>
+            <td>{{ v.check_in.strftime('%b %d, %I:%M %p') }}</td>
+            <td class="num">{{ (v.so_far.total_seconds() // 60)|int }}</td>
+            <td><form class="inline" method="post" action="{{ url_for('manage_checkout') }}">
+                <input type="hidden" name="session_id" value="{{ v.session_id }}">
+                <button type="submit" class="small">Check out</button></form></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">Nobody is checked in.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

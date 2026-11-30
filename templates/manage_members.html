@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% block content %}
+<h2>People</h2>
+
+<details class="box" {{ 'open' if not members }}>
+    <summary><b>Add a person</b> (member, instructor or staff)</summary>
+    <form class="insert" method="post" action="{{ url_for('manage_add_user') }}" style="margin-top:10px;">
+        <label>First name <input name="first_name" required></label>
+        <label>Last name <input name="last_name" required></label>
+        <label>Email <input type="email" name="email" required autocomplete="off"></label>
+        <label>Phone <input name="phone_number"></label>
+        <label>Type
+            <select name="role">{% for key, label in role_names.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+        </label>
+        <label>Password <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+        <label>Confirm <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label>
+        <div><button type="submit">Add person</button></div>
+    </form>
+</details>
+
+<form method="get" style="margin-bottom:12px;display:flex;gap:8px;">
+    <input type="search" name="q" value="{{ search }}" placeholder="Search by name or email" style="padding:7px;width:300px;">
+    <button type="submit">Search</button>
+    {% if search %}<a class="button secondary" href="{{ url_for('manage_members') }}">Clear</a>{% endif %}
+</form>
+
+<div class="box">
+<p class="muted">{{ members|length }} {{ 'person' if members|length == 1 else 'people' }}. Click <b>Edit</b> to change details, type or password.</p>
+<table>
+    <tr><th>Name</th><th>Email</th><th>Type</th><th>Membership</th><th class="num">Visits</th><th>Last login</th><th></th></tr>
+    {% for m in members %}
+    <tr>
+        <td>{{ m.first_name }} {{ m.last_name }}</td>
+        <td>{{ m.email }}</td>
+        <td>{{ role_names[m.role] }}</td>
+        <td>{{ m.plan or '—' }}</td>
+        <td class="num">{{ m.visits }}</td>
+        <td>{{ m.last_login_at.strftime('%b %d, %Y') if m.last_login_at else ('never' if m.has_login else 'no login') }}</td>
+        <td style="white-space:nowrap;">
+            <button type="button" class="small secondary" onclick="document.getElementById('edit-{{ m.user_id }}').hidden ^= true;">Edit</button>
+            {% if m.user_id|string != me.user_id|string %}
+            <form class="inline" method="post" action="{{ url_for('manage_delete_user', user_id=m.user_id) }}"
+                  onsubmit="return confirm('Delete {{ m.first_name|e }} {{ m.last_name|e }} and all of their visits, memberships and sign-ups?');">
+                <button type="submit" class="delete small">Delete</button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    <tr id="edit-{{ m.user_id }}" hidden>
+        <td colspan="7" style="background:#fafafa;">
+            <form class="insert" method="post" action="{{ url_for('manage_update_user', user_id=m.user_id) }}">
+                <label>First name <input name="first_name" value="{{ m.first_name }}" required></label>
+                <label>Last name <input name="last_name" value="{{ m.last_name }}" required></label>
+                <label>Email <input type="email" name="email" value="{{ m.email }}" required></label>
+                <label>Phone <input name="phone_number" value="{{ m.phone_number or '' }}"></label>
+                <label>Type
+                    <select name="role">{% for key, label in role_names.items() %}<option value="{{ key }}" {{ 'selected' if key == m.role }}>{{ label }}</option>{% endfor %}</select>
+                </label>
+                <label>&nbsp;<button type="submit">Save</button></label>
+            </form>
+            <form class="insert" method="post" action="{{ url_for('manage_set_password', user_id=m.user_id) }}">
+                <label>{{ 'New password' if m.has_login else 'Give them a login: password' }} <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+                <label>Confirm <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label>
+                <label>&nbsp;<button type="submit" class="secondary">Set password</button></label>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

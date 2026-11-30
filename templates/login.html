@@ -17,7 +17,7 @@
     <h2>Log in</h2>
     <form method="post" action="{{ url_for('login') }}">
         <label>
-            Email
+            Email (your username)
             <input type="email" name="email" value="{{ email or '' }}" autocomplete="username" required autofocus>
         </label>
         <label>
@@ -26,9 +26,6 @@
         </label>
         <button type="submit">Log in</button>
     </form>
-<<<<<<< HEAD
-=======
     <p style="font-size: 12px; color: #666;">New to HokieFit? <a href="{{ url_for('signup') }}">Create an account</a></p>
->>>>>>> origin/main
 </div>
 {% endblock %}

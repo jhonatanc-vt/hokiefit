@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My visits{% endblock %}
+{% block content %}
+<h2>My visits</h2>
+<p class="muted">Every time you checked in to a HokieFit gym (latest first). For totals and averages see <a href="{{ url_for('reports') }}">Reports</a>.</p>
+<div class="rows-box">
+<table>
+    <tr><th>Gym</th><th>Date</th><th>Checked in</th><th>Checked out</th><th class="num">Minutes</th></tr>
+    {% for v in visits %}
+    <tr>
+        <td>{{ v.location_name }}</td>
+        <td>{{ v.check_in.strftime('%a, %b %d %Y') }}</td>
+        <td>{{ v.check_in.strftime('%I:%M %p').lstrip('0') }}</td>
+        <td>{% if v.is_active %}<b>Still here</b>{% else %}{{ v.check_out.strftime('%I:%M %p').lstrip('0') }}{% endif %}</td>
+        <td class="num">{{ (v.duration.total_seconds() // 60)|int if v.duration else '' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">No visits yet. <a href="{{ url_for('show_locations') }}">Check in to a gym</a> to start.</td></tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

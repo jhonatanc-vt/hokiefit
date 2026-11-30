@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Memberships{% endblock %}
+{% block content %}
+<h2>Memberships</h2>
+
+<div class="box">
+    <h3>Add a membership for someone</h3>
+    <form class="insert" method="post" action="{{ url_for('manage_add_membership') }}">
+        <label>Person
+            <select name="user_id" required>{% for u in users %}<option value="{{ u.user_id }}">{{ u.label }}</option>{% endfor %}</select>
+        </label>
+        <label>Plan
+            <select name="subscription_type">{% for t in types %}<option value="{{ t }}">{{ plans[t].label if t in plans else t|capitalize }}</option>{% endfor %}</select>
+        </label>
+        <label>Start <input type="date" name="start_date" required></label>
+        <label>End <input type="date" name="end_date" required></label>
+        <label>Price ($) <input type="number" name="price" step="0.01" min="0" value="25.00" required style="min-width:90px;"></label>
+        <label>&nbsp;<button type="submit">Add</button></label>
+    </form>
+</div>
+
+<div class="box">
+    <form method="post" action="{{ url_for('manage_expire') }}" style="float:right;">
+        <button type="submit" class="secondary small">Mark finished plans as expired</button>
+    </form>
+    <h3>All memberships <span class="muted" style="font-weight:normal;">(latest 300)</span></h3>
+    <input type="search" id="ms-search" placeholder="Filter by name, email, plan or status" style="padding:7px;width:300px;margin-bottom:10px;">
+    <div class="rows-box">
+    <table id="ms">
+        <tr><th>Name</th><th>Email</th><th>Plan</th><th>Start</th><th>End</th><th class="num">Price</th><th>Status</th><th></th></tr>
+        {% for r in rows %}
+        <tr data-search="{{ (r.name ~ ' ' ~ r.email ~ ' ' ~ r.subscription_type ~ ' ' ~ r.status)|lower }}">
+            <td>{{ r.name }}</td><td>{{ r.email }}</td>
+            <td>{{ plans[r.subscription_type].label if r.subscription_type in plans else r.subscription_type|capitalize }}</td>
+            <td>{{ r.start_date.strftime('%b %d, %Y') }}</td><td>{{ r.end_date.strftime('%b %d, %Y') }}</td>
+            <td class="num">${{ '%.2f'|format(r.price) }}</td><td>{{ r.status|capitalize }}</td>
+            <td>
+                {% if r.status == 'active' %}
+                <form class="inline" method="post" action="{{ url_for('manage_membership_status', subscription_id=r.subscription_id) }}">
+                    <input type="hidden" name="status" value="cancelled"><button type="submit" class="delete small">Cancel</button></form>
+                {% elif r.status == 'cancelled' %}
+                <form class="inline" method="post" action="{{ url_for('manage_membership_status', subscription_id=r.subscription_id) }}">
+                    <input type="hidden" name="status" value="active"><button type="submit" class="small secondary">Reactivate</button></form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+<script>
+document.getElementById("ms-search").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#ms tr[data-search]").forEach((tr) => { tr.hidden = !tr.dataset.search.includes(q); });
+});
+</script>
+{% endblock %}

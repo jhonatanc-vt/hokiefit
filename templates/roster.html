@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Roster{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('teach') }}">&larr; Back to Teach</a></p>
+<h2>{{ title }} &mdash; {{ 'group members' if kind == 'group' else 'class roster' }}</h2>
+<div class="box">
+    <p class="muted">{{ people|length }} {{ 'member' if kind == 'group' else 'person' }}{{ '' if people|length == 1 else 's' }}.</p>
+    <table>
+        <tr><th>Name</th><th>Email</th><th>{{ 'Joined' if kind == 'group' else 'Signed up on' }}</th><th></th></tr>
+        {% for p in people %}
+        <tr>
+            <td>{{ p.name }}</td><td>{{ p.email }}</td><td>{{ p.since.strftime('%b %d, %Y') }}</td>
+            <td>
+                <form class="inline" method="post" action="{{ url_for('roster_remove', kind=kind, item_id=item_id) }}"
+                      onsubmit="return confirm('Remove {{ p.name|e }}?');">
+                    <input type="hidden" name="user_id" value="{{ p.user_id }}">
+                    <button type="submit" class="delete small">Remove</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">Nobody yet.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

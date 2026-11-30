@@ -1,68 +1,25 @@
 {% extends "base.html" %}
-
-{% block title %}{{ name }}{% endblock %}
-
+{% block title %}All data{% endblock %}
 {% block subnav %}
-    <nav>
-        {% for t in tables %}
-            <a href="{{ url_for('show_table', name=t) }}" class="{{ 'current' if t == name}}">{{ t }}</a>
-        {% endfor %}
-    </nav>
+<div class="subnav">
+    {% for key, view in views.items() %}
+    <a href="{{ url_for('show_data', name=key) }}" class="{{ 'current' if key == name }}">{{ view[0] }}</a>
+    {% endfor %}
+</div>
 {% endblock %}
-
 {% block content %}
-        <h2>{{ name }} ({{ rows|length }} rows)</h2>
-
-        <div class="box">
-            <h3>Insert a new row</h3>
-            <form class="insert" method="post" action="{{ url_for('insert_row', name=name) }}">
-               {% for field, ftype in table.fields %}
-                    <label>{{ field }}
-                        {% if ftype.startswith('fk:') %}
-                        <select name="{{ field }}">
-                            <option value="">-- choose --</option>
-                            {% for value, text in options[field] %}
-                                <option value="{{ value }}">{{ text }}</option>
-                            {% endfor %}
-                        </select>
-                    {% elif ftype == 'bool' %}
-                        <select name="{{ field }}">
-                            <option value="">--</option><option>true</option><option>false</option>
-                        </select>
-                    {% elif ftype == 'datetime' %}
-                        <input type="datatime-local" name="{{ field }}">
-                    {% elif ftype == 'number' %}
-                        <input type="number" step="any" name="{{ field }}">
-                    {% else %}
-                        <input type="{{ ftype }}" name="{{ field }}">
-                    {% endif %}
-                    </label>
-                {% endfor %}
-
-                <br><button type="submit">Insert</button>
-            </form>
-        </div>
-
-        <div class="rows-box">
-        <table>
-            <tr>
-                <th></th>
-                 {% for c in columns %}<th>{{ c }}</th>{% endfor %}
-            </tr>
-            {% for row in rows %}
-            <tr>
-                <td>
-                    <form method="post" action="{{  url_for('delete_row', name=name) }}"
-                            onsubmit="return confirm('Delete this row?');">
-                        {% for k in table.pk %}
-                            <input type="hidden" name="{{ k }}" value="{{ row[k] }}">
-                        {% endfor %}
-                        <button class="delete">Delete</button>
-                    </form>
-                </td>
-                {% for c in columns %}<td>{{ row[c] if row[c] is not none else '' }}</td>{% endfor %}
-            </tr>
-            {% endfor %}
-        </table>
-        </div>
+<h2>{{ title }}</h2>
+<p class="muted">Read-only view of everything in the database, with names instead of IDs. {{ total }} rows{% if total > rows|length %} (showing {{ rows|length }}){% endif %}.
+   To change data, use the pages in the menu.</p>
+<div class="rows-box">
+    <table>
+        <tr>{% for c in columns %}<th>{{ c.replace('_', ' ')|capitalize }}</th>{% endfor %}</tr>
+        {% for row in rows %}
+        <tr>{% for c in columns %}
+            {% set v = row[c] %}
+            <td>{% if v is none %}{% elif v is sameas true %}Yes{% elif v is sameas false %}No{% elif v.strftime is defined and v.hour is defined %}{{ v.strftime('%Y-%m-%d %I:%M %p') }}{% elif v.total_seconds is defined %}{{ (v.total_seconds() // 60)|int }} min{% else %}{{ v }}{% endif %}</td>
+        {% endfor %}</tr>
+        {% endfor %}
+    </table>
+</div>
 {% endblock %}

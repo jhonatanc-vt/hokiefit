@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Locations{% endblock %}
+{% block title %}Gyms{% endblock %}
 
 {% block head %}
     <style>
@@ -22,7 +22,18 @@
 {% endblock %}
 
 {% block content %}
-        <h2>Locations</h2>
+        <h2>Gyms &amp; check-in</h2>
+
+        {% if visit %}
+        <div class="ok" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span>You are checked in at <b>{{ visit.location_name }}</b> since {{ visit.check_in.strftime('%I:%M %p').lstrip('0') }}.</span>
+            <form method="post" action="{{ url_for('check_out') }}" class="inline"><button type="submit">Check out</button></form>
+        </div>
+        {% elif me.role == 'gym_user' and not plan %}
+        <div class="warn">You need an active membership to check in. <a href="{{ url_for('membership') }}">Get a membership</a></div>
+        {% else %}
+        <p class="muted">Pick a gym and press <b>Check in</b> when you get there. Bars show how full each gym is (updates every 30 seconds).</p>
+        {% endif %}
 
         <input type="search" id="location-search" class="location-search"
                placeholder="Search by name or address" aria-label="Search locations">
@@ -43,7 +54,15 @@
                             <div class="capacity-track" aria-hidden="true"><div class="capacity-fill"></div></div>
                             <span class="capacity-percent"></span>
                         </div>
-                        <button type="button" class="more-info" aria-expanded="false">More info</button>
+                        <span class="muted">{{ loc.no_checked_in }} / {{ loc.capacity }} inside</span>
+                        <button type="button" class="more-info secondary" aria-expanded="false">Hours</button>
+                        {% if not visit %}
+                        <form method="post" action="{{ url_for('check_in', location_id=loc.location_id) }}" class="inline">
+                            <button type="submit" {{ 'disabled' if loc.no_checked_in >= loc.capacity }}>Check in</button>
+                        </form>
+                        {% elif visit.location_name == loc.name %}
+                        <b style="color:#1f6b42;font-size:13px;">You're here</b>
+                        {% endif %}
                     </div>
                     <div class="location-hours" hidden></div>
                 </div>

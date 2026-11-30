@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Membership{% endblock %}
+{% block head %}
+<style>
+    .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .plan { border: 2px solid #eee; border-radius: 8px; padding: 14px; text-align: center; }
+    .plan .price { font-size: 28px; font-weight: bold; color: #861f41; margin: 6px 0; }
+    .status-active { color: #1f6b42; font-weight: bold; }
+    .status-expired { color: #777; }
+    .status-cancelled { color: #a52a1f; }
+</style>
+{% endblock %}
+{% block content %}
+<h2>Membership</h2>
+
+<div class="box">
+    <h3>Current plan</h3>
+    {% if plan %}
+        <p><b>{{ plans[plan.subscription_type].label if plan.subscription_type in plans else plan.subscription_type|capitalize }}</b>
+           &mdash; started {{ plan.start_date.strftime('%b %d, %Y') }}, good until <b>{{ plan.end_date.strftime('%b %d, %Y') }}</b>
+           ({{ plan.days_left }} day{{ '' if plan.days_left == 1 else 's' }} left). Paid ${{ '%.2f'|format(plan.price) }}.</p>
+        <form method="post" action="{{ url_for('cancel_plan') }}" onsubmit="return confirm('Cancel your membership? You will not be able to check in.');">
+            <button type="submit" class="delete">Cancel membership</button>
+        </form>
+    {% else %}
+        <p>You don't have an active membership. Pick one below to start checking in.</p>
+    {% endif %}
+</div>
+
+{% if not plan %}
+<div class="box">
+    <h3>Choose a plan</h3>
+    <div class="plans">
+        {% for key, p in plans.items() %}
+        <div class="plan">
+            <h3>{{ p.label }}</h3>
+            <div class="price">${{ '%.2f'|format(p.price) }}</div>
+            <p class="muted">{{ p.about }}</p>
+            <form method="post" action="{{ url_for('buy_plan') }}">
+                <input type="hidden" name="plan" value="{{ key }}">
+                <button type="submit">{{ 'Get' if p.price == 0 else 'Buy' }} {{ p.label }}</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="muted">This is a class project, so no real payment is taken.</p>
+</div>
+{% endif %}
+
+<div class="box">
+    <h3>History</h3>
+    <table>
+        <tr><th>Plan</th><th>Start</th><th>End</th><th class="num">Price</th><th>Status</th></tr>
+        {% for h in history %}
+        <tr>
+            <td>{{ plans[h.subscription_type].label if h.subscription_type in plans else h.subscription_type|capitalize }}</td>
+            <td>{{ h.start_date.strftime('%b %d, %Y') }}</td>
+            <td>{{ h.end_date.strftime('%b %d, %Y') }}</td>
+            <td class="num">${{ '%.2f'|format(h.price) }}</td>
+            <td class="status-{{ h.status }}">{{ h.status|capitalize }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">No memberships yet.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

@@ -1,58 +1,97 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta charset ="UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>HokieFit - {% block title %}{% endblock %}</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 0px; background: #f4f4f4; }
-        header { background: maroon; color: white; padding: 12px 20px;}
-        header small { color: #f5c6a5;}
-        nav { padding: 10px 20px; background: white; border-bottom: 1px solid #ddd;}
-        nav a { margin-right: 12px; color: maroon;}
-        nav a.current { font-weight: bold; }
-        main { padding: 20px; }
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; color: #222; }
+        header { background: #861f41; color: white; padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        header .brand { font-size: 20px; font-weight: bold; color: white; text-decoration: none; }
+        header .brand span { color: #f5a36c; }
+        header small { color: #f5c6a5; }
+        header .who { margin-left: auto; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+        header .who form { margin: 0; }
+        header .who button { background: white; color: #861f41; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; background: #f5a36c; color: #3b0d1c; }
+        nav { padding: 0 20px; background: white; border-bottom: 1px solid #ddd; display: flex; flex-wrap: wrap; align-items: center; }
+        nav a { padding: 11px 7px; color: #861f41; text-decoration: none; font-size: 13.5px; border-bottom: 3px solid transparent; }
+        nav a:hover { background: #faf2f4; }
+        nav a.current { font-weight: bold; border-bottom-color: #e5751f; }
+        nav .sep { width: 1px; height: 20px; background: #ddd; margin: 0 5px; }
+        nav .label { font-size: 11px; color: #999; text-transform: uppercase; margin-right: 2px; }
+        .subnav { padding: 8px 20px; background: #fafafa; border-bottom: 1px solid #eee; font-size: 13px; }
+        .subnav a { margin-right: 14px; color: #861f41; }
+        .subnav a.current { font-weight: bold; }
+        main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+        h2 { margin-top: 0; }
         .box { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 14px; margin-bottom: 16px; }
+        .box h3 { margin-top: 0; }
+        .muted { color: #777; font-size: 13px; }
         .ok { background: #d9f2e3; color: #1f6b42; padding: 10px; border-radius: 6px; margin-bottom: 12px; }
         .error { background: #fbe0de; color: #a52a1f; padding: 10px; border-radius: 6px; margin-bottom: 12px; }
-        form.insert label { display: inline-block; margin: 0 12px 10px 0; font-size: 13px; }
-        form.insert input, form.insert select { display: block; padding: 5px; margin-top: 3px; min-width: 170px; }
-        button { background: #861f41; color: white; border: 0; padding: 7px 14px; border-radius: 4px; cursor: pointer; }
-        button.delete { background: #c0392b; padding: 4px 10px; }
+        .warn { background: #fff4d6; color: #7a5a00; padding: 10px; border-radius: 6px; margin-bottom: 12px; }
+        form.insert label { display: inline-block; margin: 0 12px 10px 0; font-size: 13px; vertical-align: top; }
+        form.insert input, form.insert select, form.insert textarea { display: block; padding: 5px; margin-top: 3px; min-width: 170px; font-family: inherit; }
+        form.inline { display: inline; margin: 0; }
+        button, .button { background: #861f41; color: white; border: 0; padding: 7px 14px; border-radius: 4px; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-block; }
+        button.secondary, .button.secondary { background: white; color: #861f41; border: 1px solid #861f41; }
+        button.delete { background: #c0392b; }
+        button.small, .button.small { padding: 4px 9px; font-size: 12px; }
+        button:disabled { background: #bbb; cursor: default; }
         table { border-collapse: collapse; width: 100%; background: white; font-size: 13px; }
-        th, td { border: 1px solid #ddd; padding: 6px; text-align: left; max-width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; }
         th { background: #eee; }
-        html, body { height: auto; overflow: auto; }
+        td.num, th.num { text-align: right; }
         .rows-box { max-height: 70vh; overflow: auto; border: 1px solid #ddd; background: white; }
         .rows-box th { position: sticky; top: 0; background: #eee; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .card { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 14px; }
+        .card .big { font-size: 26px; font-weight: bold; color: #861f41; }
+        .card .label { font-size: 12px; color: #777; text-transform: uppercase; }
+        .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+        details summary { cursor: pointer; color: #861f41; font-size: 13px; }
+        footer { text-align: center; font-size: 12px; color: #999; padding: 20px; }
     </style>
     {% block head %}{% endblock %}
 </head>
 <body>
     <header>
-        <b>HokieFit</b>
-        {% if version %}&nbsp; <small>Connected to PostgreSQL {{ version }} (Supabase)</small>{% endif %}
+        <a class="brand" href="{{ url_for('home') }}">Hokie<span>Fit</span></a>
+        {% if version %}<small>Connected to PostgreSQL {{ version }} (Supabase)</small>{% endif %}
+        {% if me %}
+        <div class="who">
+            <span>{{ me.first_name }} {{ me.last_name }} <span class="badge">{{ role_names[me.role] }}</span></span>
+            <form method="post" action="{{ url_for('logout') }}"><button type="submit" class="small">Log out</button></form>
+        </div>
+        {% endif %}
     </header>
 
-    {% if session.get('user_id') %}
+    {% if me %}
+    {% set ep = request.endpoint %}
     <nav>
-        <a href="{{ url_for('show_locations') }}" class="{{ 'current' if request.endpoint == 'show_locations' }}">Location</a>
-<<<<<<< HEAD
-        <a href="{{ url_for('show_activities') }}" class="{{ 'current' if request.endpoint == 'show_activities' }}">Activities</a>
-        <a href="{{ url_for('show_table', name='gym_user') }}" class="{{ 'current' if request.endpoint == 'show_table' }}">Tables</a>
-        {% if session.get('role') == 'staff' %}
-        <a href="{{ url_for('admin') }}" class="{{ 'current' if request.endpoint == 'admin' }}">Admin</a>
+        <a href="{{ url_for('home') }}" class="{{ 'current' if ep == 'home' }}">Home</a>
+        <a href="{{ url_for('show_locations') }}" class="{{ 'current' if ep == 'show_locations' }}">Gyms &amp; check-in</a>
+        <a href="{{ url_for('show_activities') }}" class="{{ 'current' if ep == 'show_activities' }}">Classes</a>
+        <a href="{{ url_for('show_groups') }}" class="{{ 'current' if ep == 'show_groups' }}">Groups</a>
+        <a href="{{ url_for('membership') }}" class="{{ 'current' if ep == 'membership' }}">Membership</a>
+        <a href="{{ url_for('my_visits') }}" class="{{ 'current' if ep == 'my_visits' }}">My visits</a>
+        <a href="{{ url_for('reports') }}" class="{{ 'current' if ep == 'reports' }}">Reports</a>
+        {% if me.role in ('instructor', 'staff') %}
+        <span class="sep"></span>
+        <a href="{{ url_for('teach') }}" class="{{ 'current' if ep in ('teach', 'roster') }}">Teach</a>
         {% endif %}
-=======
-        {% if session.get('role') == 'staff' %}
-        <a href="{{ url_for('show_table', name='gym_user') }}" class="{{ 'current' if request.endpoint == 'show_table' }}">Tables</a>
-        <a href="{{ url_for('admin') }}" class="{{ 'current' if request.endpoint == 'admin' }}">Admin</a>
+        {% if me.role == 'staff' %}
+        <span class="sep"></span><span class="label">Manage</span>
+        <a href="{{ url_for('manage_members') }}" class="{{ 'current' if ep == 'manage_members' }}">People</a>
+        <a href="{{ url_for('manage_memberships') }}" class="{{ 'current' if ep == 'manage_memberships' }}">Memberships</a>
+        <a href="{{ url_for('manage_gyms') }}" class="{{ 'current' if ep == 'manage_gyms' }}">Gyms</a>
+        <a href="{{ url_for('manage_checkins') }}" class="{{ 'current' if ep == 'manage_checkins' }}">Who's in</a>
+        <a href="{{ url_for('admin') }}" class="{{ 'current' if ep == 'admin' }}">Admins</a>
+        <a href="{{ url_for('show_data') }}" class="{{ 'current' if ep == 'show_data' }}">All data</a>
         {% endif %}
-        <a href="{{ url_for('account') }}" class="{{ 'current' if request.endpoint == 'account' }}">My account</a>
->>>>>>> origin/main
-        <form method="post" action="{{ url_for('logout') }}" style="display: inline;">
-            <small>{{ session.get('email') }}</small>
-            <button type="submit">Log out</button>
-        </form>
+        <span class="sep"></span>
+        <a href="{{ url_for('account') }}" class="{{ 'current' if ep == 'account' }}">My account</a>
     </nav>
     {% endif %}
 
@@ -62,8 +101,8 @@
         {% for category, message in get_flashed_messages(with_categories=true) %}
             <div class="{{ category }}">{{ message }}</div>
         {% endfor %}
-
         {% block content %}{% endblock %}
     </main>
+    <footer>HokieFit &middot; CS 4604 Group 12</footer>
 </body>
 </html>

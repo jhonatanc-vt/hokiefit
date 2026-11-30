@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Activities{% endblock %}
+{% block title %}Classes{% endblock %}
 
 {% block head %}
     <style>
@@ -26,32 +26,35 @@
 {% endblock %}
 
 {% block content %}
-        <h2>Activity Registration</h2>
+        <h2>Classes</h2>
+        <p class="muted">Sign up for a class to save your spot.
+            {% if show_past %}<a href="{{ url_for('show_activities') }}">Hide past classes</a>
+            {% else %}<a href="{{ url_for('show_activities', past=1) }}">Show past classes too</a>{% endif %}</p>
 
         <input type="search" id="activity-search" class="activity-search"
-               placeholder="Search by activity, group or location" aria-label="Search activities">
+               placeholder="Search by class, group, instructor or gym" aria-label="Search classes">
 
-        <p id="activity-search-empty" hidden>No activities match your search.</p>
+        <p id="activity-search-empty" hidden>No classes match your search.</p>
 
         <section class="box" id="activities">
             {% for a in activities %}
             {% set full = a.signed_up >= a.capacity %}
             <div class="activity"
-                 data-search="{{ [a.name, a.group_name, a.location_name]|join(' ')|lower }}">
+                 data-search="{{ [a.name, a.group_name, a.location_name, a.instructor_name]|join(' ')|lower }}">
                 <div class="activity-summary">
                     <div class="activity-main">
                         <div class="activity-name">{{ a.name }}</div>
-                        <div class="activity-meta">{{ a.group_name }} &middot; {{ a.location_name }}</div>
+                        <div class="activity-meta">{{ a.group_name }} &middot; {{ a.instructor_name }} &middot; {{ a.location_name }}</div>
                     </div>
-                    <span class="activity-start">{{ a.start_time.strftime('%a, %b %d %Y, %I:%M %p') }}</span>
+                    <span class="activity-start">{{ a.start_time.strftime('%a, %b %d %Y, %I:%M %p') }} - {{ a.end_time.strftime('%I:%M %p') }}</span>
                     <span class="activity-spots {{ 'full' if full }}">{{ a.signed_up }} / {{ a.capacity }} signed up</span>
                     <div class="activity-actions">
                         <button type="button" class="secondary view-description" aria-expanded="false">View description</button>
                         {% if a.is_registered %}
-                            <span class="registered">Registered</span>
+                            <span class="registered">Signed up</span>
                             {% if not a.has_started %}
                             <form method="post" action="{{ url_for('unregister_activity', activity_id=a.activity_id) }}">
-                                <button type="submit" class="delete">Cancel</button>
+                                <button type="submit" class="delete small">Cancel my spot</button>
                             </form>
                             {% endif %}
                         {% elif a.has_started %}
@@ -60,7 +63,7 @@
                             <button type="button" disabled>Full</button>
                         {% else %}
                             <form method="post" action="{{ url_for('register_activity', activity_id=a.activity_id) }}">
-                                <button type="submit">Register</button>
+                                <button type="submit">Sign up</button>
                             </form>
                         {% endif %}
                     </div>
@@ -71,7 +74,7 @@
                 </div>
             </div>
             {% else %}
-            <p>No activities found.</p>
+            <p>No upcoming classes.</p>
             {% endfor %}
         </section>
 

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Teach{% endblock %}
+{% block content %}
+<h2>Teach {% if me.role == 'staff' %}<span class="muted" style="font-size:14px;font-weight:normal;">(as staff you can manage every instructor's groups and classes)</span>{% endif %}</h2>
+
+{% set ns = namespace(group=None, activity=None) %}
+{% for gr in groups %}{% if gr.group_id|string == edit_group %}{% set ns.group = gr %}{% endif %}{% endfor %}
+{% for a in activities %}{% if a.activity_id|string == edit_activity %}{% set ns.activity = a %}{% endif %}{% endfor %}
+
+<div class="grid2">
+<div class="box">
+    <h3>{{ 'Edit group' if ns.group else 'Start a new group' }}</h3>
+    <form class="insert" method="post" action="{{ url_for('save_group') }}">
+        {% if ns.group %}<input type="hidden" name="group_id" value="{{ ns.group.group_id }}">{% endif %}
+        <label>Name <input name="name" required maxlength="100" value="{{ ns.group.name if ns.group else '' }}"></label>
+        <label>Start date <input type="date" name="start_date" value="{{ ns.group.start_date if ns.group and ns.group.start_date else '' }}"></label>
+        {% if me.role == 'staff' %}
+        <label>Instructor
+            <select name="instructor_id" required>
+                {% for i in instructors %}
+                <option value="{{ i.user_id }}" {{ 'selected' if (ns.group and ns.group.instructor_id == i.user_id) or (not ns.group and i.user_id|string == me.user_id|string) }}>{{ i.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% endif %}
+        <label style="display:block;">Description <textarea name="description" rows="2" style="width:95%;">{{ ns.group.description if ns.group and ns.group.description else '' }}</textarea></label>
+        <button type="submit">{{ 'Save group' if ns.group else 'Create group' }}</button>
+        {% if ns.group %}<a href="{{ url_for('teach') }}">Cancel edit</a>{% endif %}
+    </form>
+</div>
+
+<div class="box" id="class-form">
+    <h3>{{ 'Edit class' if ns.activity else 'Schedule a class' }}</h3>
+    {% if not groups %}
+        <p class="muted">Create a group first, then you can schedule classes for it.</p>
+    {% else %}
+    {% set a = ns.activity %}
+    <form class="insert" method="post" action="{{ url_for('save_activity') }}">
+        {% if a %}<input type="hidden" name="activity_id" value="{{ a.activity_id }}">{% endif %}
+        <label>Group
+            <select name="group_id" required>
+                {% for gr in groups %}<option value="{{ gr.group_id }}" {{ 'selected' if a and a.group_id == gr.group_id }}>{{ gr.name }}{% if me.role == 'staff' %} ({{ gr.instructor_name }}){% endif %}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Gym
+            <select name="location_id" required>
+                {% for gym in gyms %}<option value="{{ gym.location_id }}" {{ 'selected' if a and a.location_id == gym.location_id }}>{{ gym.name }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Class name <input name="name" required maxlength="100" value="{{ a.name if a else '' }}"></label>
+        <label>Starts <input type="datetime-local" name="start_time" required value="{{ a.start_time.strftime('%Y-%m-%dT%H:%M') if a else '' }}"></label>
+        <label>Ends <input type="datetime-local" name="end_time" required value="{{ a.end_time.strftime('%Y-%m-%dT%H:%M') if a else '' }}"></label>
+        <label>Spots <input type="number" name="capacity" min="1" required value="{{ a.capacity if a else 20 }}" style="min-width:80px;"></label>
+        <label style="display:block;">Description <textarea name="description" rows="2" style="width:95%;">{{ a.description if a and a.description else '' }}</textarea></label>
+        <button type="submit">{{ 'Save class' if a else 'Schedule class' }}</button>
+        {% if a %}<a href="{{ url_for('teach') }}">Cancel edit</a>{% endif %}
+    </form>
+    {% endif %}
+</div>
+</div>
+
+<div class="box">
+    <h3>{{ 'All groups' if me.role == 'staff' else 'My groups' }}</h3>
+    <table>
+        <tr><th>Group</th>{% if me.role == 'staff' %}<th>Instructor</th>{% endif %}<th>Started</th><th class="num">Members</th><th></th></tr>
+        {% for gr in groups %}
+        <tr>
+            <td><b>{{ gr.name }}</b><div class="muted">{{ gr.description or '' }}</div></td>
+            {% if me.role == 'staff' %}<td>{{ gr.instructor_name }}</td>{% endif %}
+            <td>{{ gr.start_date.strftime('%b %d, %Y') if gr.start_date else '' }}</td>
+            <td class="num">{{ gr.members }}</td>
+            <td style="white-space:nowrap;">
+                <a class="button small secondary" href="{{ url_for('roster', kind='group', item_id=gr.group_id) }}">Members</a>
+                <a class="button small secondary" href="{{ url_for('teach', edit_group=gr.group_id) }}">Edit</a>
+                <form class="inline" method="post" action="{{ url_for('delete_group', group_id=gr.group_id) }}"
+                      onsubmit="return confirm('Delete {{ gr.name|e }}? Its classes and sign-ups will be deleted too.');">
+                    <button type="submit" class="delete small">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">You don't run any groups yet.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="box">
+    <h3>{{ 'All classes' if me.role == 'staff' else 'My classes' }} <span class="muted" style="font-weight:normal;">(upcoming first, plus the last 30 days)</span></h3>
+    <div class="rows-box" style="max-height:60vh;">
+    <table>
+        <tr><th>When</th><th>Class</th><th>Group</th><th>Gym</th><th class="num">Signed up</th><th></th></tr>
+        {% for a in activities %}
+        <tr style="{{ 'color:#999' if a.has_started }}">
+            <td style="white-space:nowrap;">{{ a.start_time.strftime('%a %b %d, %I:%M %p') }}</td>
+            <td>{{ a.name }}</td>
+            <td>{{ a.group_name }}</td>
+            <td>{{ a.location_name }}</td>
+            <td class="num">{{ a.signed_up }} / {{ a.capacity }}</td>
+            <td style="white-space:nowrap;">
+                <a class="button small secondary" href="{{ url_for('roster', kind='activity', item_id=a.activity_id) }}">Roster</a>
+                {% if not a.has_started %}
+                <a class="button small secondary" href="{{ url_for('teach', edit_activity=a.activity_id) }}#class-form">Edit</a>
+                <form class="inline" method="post" action="{{ url_for('delete_activity', activity_id=a.activity_id) }}"
+                      onsubmit="return confirm('Cancel this class? Everyone signed up will lose their spot.');">
+                    <button type="submit" class="delete small">Cancel class</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">No classes scheduled.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+{% endblock %}
